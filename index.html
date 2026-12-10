@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#252d2a" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+    <meta
+      name="description"
+      content="Read an assignment in English or Chinese, trace requirements to the source, and export confirmed due dates."
+    />
+    <title>BriefLens · Assignment reader</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23252d2a'/%3E%3Ccircle cx='21' cy='21' r='10' fill='none' stroke='%23f4d76e' stroke-width='4'/%3E%3Cpath d='m29 29 9 9' stroke='%23f4d76e' stroke-width='4'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.mjs"></script>
+  </head>
+  <body>
+    <a class="skip" href="#workspace" data-t="skip">Skip to checklist</a>
+    <header class="masthead">
+      <div class="bar inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>BriefLens
+        </div>
+        <div class="header-actions">
+          <button id="reading-open" class="text-settings">
+            <span aria-hidden="true">Aa</span
+            ><span data-t="reading">Reading settings</span>
+          </button>
+          <div
+            class="language"
+            role="group"
+            aria-label="Interface language / 界面语言"
+          >
+            <button id="english" lang="en" aria-pressed="true">EN</button
+            ><button id="chinese" lang="zh-CN" aria-pressed="false">
+              中文
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="inner">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title" data-t="heading">Assignment reader</h1>
+          <p data-t="intro">
+            Pick a requirement to find its exact wording in the original brief.
+          </p>
+          <button id="practice-open" class="practice-link" data-t="practiceOpen">Practice reading this sample</button>
+        </div>
+        <button id="edit-open" class="primary">
+          <span class="edit-ico" aria-hidden="true">✎</span
+          ><span data-t="edit">Edit brief</span>
+        </button>
+      </section>
+      <nav id="summary" aria-label="Requirement filters"></nav>
+      <div class="mobile-switch" aria-label="Reading panes" role="group">
+        <button id="mobile-list" aria-pressed="true" data-t="checklist">
+          Checklist</button
+        ><button id="mobile-source" aria-pressed="false" data-t="source">
+          Source brief
+        </button>
+      </div>
+      <div id="workspace" class="workspace" tabindex="-1">
+        <section
+          id="check-panel"
+          class="panel checklist-panel"
+          aria-labelledby="list-title"
+        >
+          <header class="panel-heading">
+            <div class="section-title">
+              <span class="glyph checklist-glyph" aria-hidden="true"></span>
+              <h2 id="list-title" data-t="checklist">Checklist</h2>
+            </div>
+            <button id="show-all" class="all-filter" data-t="all">
+              Show all
+            </button>
+          </header>
+          <div class="pane-body" id="result-list"></div>
+          <footer class="panel-foot">
+            <button id="calendar" class="foot-action">
+              <span aria-hidden="true">↓</span
+              ><span data-t="export">Export due dates</span>
+            </button>
+            <span id="calendar-note"></span>
+          </footer>
+        </section>
+        <section
+          id="source-panel"
+          class="panel manuscript"
+          aria-labelledby="source-title"
+        >
+          <header class="panel-heading">
+            <div class="section-title">
+              <span class="glyph sheet-glyph" aria-hidden="true"></span>
+              <h2 id="source-title" data-t="source">Source brief</h2>
+            </div>
+            <div class="source-tools">
+              <span class="source-type" id="source-type"></span>
+              <button id="manual-open" class="all-filter" data-t="manualOpen">Add a line</button>
+            </div>
+          </header>
+          <div
+            class="pane-body paper"
+            id="source-lines"
+            role="region"
+            tabindex="0"
+            aria-label="Original assignment text"
+          ></div>
+          <footer class="panel-foot source-foot">
+            <span class="source-dot" aria-hidden="true"></span
+            ><span id="source-note"></span
+            ><button id="jump" class="foot-action" data-t="jump">
+              Focus cited line
+            </button>
+          </footer>
+        </section>
+      </div>
+      <footer class="page-foot">
+        <span
+          ><span class="local-mark" aria-hidden="true"></span
+          ><span data-t="local">Processed on this device</span></span
+        ><span data-t="private">Reload clears pasted text.</span>
+      </footer>
+    </main>
+    <dialog id="practice-dialog" aria-labelledby="practice-title">
+      <div class="dialog-main">
+        <header class="dialog-header">
+          <h2 id="practice-title" data-t="practiceTitle">Read the evidence</h2>
+          <button class="dialog-close" type="button" data-close="practice-dialog" aria-label="Close">×</button>
+        </header>
+        <p id="practice-progress"></p>
+        <form id="practice-form">
+          <fieldset class="practice-question">
+            <legend id="practice-question" tabindex="-1"></legend>
+            <div id="practice-options"></div>
+          </fieldset>
+          <p id="practice-feedback" role="status"></p>
+          <div class="dialog-actions">
+            <button class="primary" id="practice-check" type="submit" data-t="practiceCheck">Check answer</button>
+            <button class="primary" id="practice-next" type="button" hidden></button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="manual-dialog" aria-labelledby="manual-title">
+      <div class="dialog-main">
+        <header class="dialog-header"><h2 id="manual-title" data-t="manualTitle">Add a checklist item</h2><button class="dialog-close" type="button" data-close="manual-dialog" aria-label="Close">×</button></header>
+        <label class="manual-label" for="manual-line" data-t="sourceLine">Source line</label>
+        <select id="manual-line" aria-describedby="manual-quote"></select>
+        <blockquote id="manual-quote"></blockquote>
+        <label class="manual-label" for="manual-kind" data-t="category">Category</label>
+        <select id="manual-kind">
+          <option value="deliverable"></option><option value="deadline"></option><option value="criterion"></option>
+        </select>
+        <p class="manual-note" id="manual-note" role="status"></p>
+        <div class="dialog-actions"><button class="secondary" data-close="manual-dialog" data-t="cancel">Cancel</button><button class="primary" id="manual-save" data-t="manualSave">Add to checklist</button></div>
+      </div>
+    </dialog>
+    <dialog id="edit-dialog" aria-labelledby="edit-title">
+      <div class="dialog-main">
+        <header class="dialog-header">
+          <h2 id="edit-title" data-t="edit">Edit brief</h2>
+          <button
+            class="dialog-close"
+            type="button"
+            data-close="edit-dialog"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </header>
+        <label for="brief-input" data-t="paste"
+          >Paste your assignment or choose a sample.</label
+        >
+        <div class="sample-actions">
+          <button id="sample-en" lang="en">English sample</button
+          ><button id="sample-zh" lang="zh-CN">中文示例</button
+          ><button id="clear" data-t="clear">Clear text</button>
+        </div>
+        <textarea
+          id="brief-input"
+          rows="12"
+          spellcheck="false"
+          dir="auto"
+        ></textarea>
+        <p id="edit-error" class="error" role="alert"></p>
+        <div class="dialog-actions">
+          <button class="secondary" data-close="edit-dialog" data-t="cancel">
+            Cancel</button
+          ><button class="primary" id="apply" data-t="apply">Read brief</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="reading-dialog" aria-labelledby="reading-title">
+      <div class="dialog-main">
+        <header class="dialog-header">
+          <h2 id="reading-title" data-t="reading">Reading settings</h2>
+          <button
+            class="dialog-close"
+            data-close="reading-dialog"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </header>
+        <label class="option"
+          ><input type="checkbox" id="large" /><span data-t="large"
+            >Larger reading text</span
+          ></label
+        >
+        <label class="option"
+          ><input type="checkbox" id="spaced" /><span data-t="spaced"
+            >Extra line spacing</span
+          ></label
+        >
+        <div class="dialog-actions">
+          <button class="primary" data-close="reading-dialog" data-t="done">
+            Done
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <p class="sr-only" id="status" role="status"></p>
+    <noscript
+      >Enable JavaScript to activate the local assignment reader. 请启用
+      JavaScript 以使用本地作业阅读器。</noscript
+    >
+  </body>
+</html>

@@ -1,0 +1,59 @@
+[
+  {
+    "name": "Design critique",
+    "language": "English",
+    "lines": [
+      "Submit one labelled concept map.",
+      "Bring a physical model to the critique.",
+      "Draft due next Friday.",
+      "Final map due on 2027-01-18.",
+      "Assessment criteria:",
+      "Evidence quality — 60%",
+      "Explanation — 40%",
+      "Optional appendix."
+    ],
+    "requirements": ["1-deliverable", "2-deliverable", "3-deadline", "4-deadline", "6-criterion", "7-criterion"],
+    "calendarDates": ["20270118"]
+  },
+  {
+    "name": "Field observation",
+    "language": "Chinese",
+    "lines": [
+      "提交一份观察记录。",
+      "草稿截止日期为 03/04/2027。",
+      "研讨课时带上比例图。",
+      "最终报告最晚于 2027年4月8日上交。",
+      "评分标准：",
+      "证据，占 70%。",
+      "说明，占 30%。",
+      "无需提交视频。"
+    ],
+    "requirements": ["1-deliverable", "2-deadline", "3-deliverable", "4-deliverable", "4-deadline", "6-criterion", "7-criterion"],
+    "calendarDates": ["20270408"]
+  },
+  {
+    "name": "Revised lab deadline",
+    "language": "English",
+    "lines": [
+      "Submit your experiment log.",
+      "The original deadline was January 10, 2027. The updated deadline is January 12, 2027.",
+      "Upload a table by 2027-01-20.",
+      "Do not include identifying details."
+    ],
+    "requirements": ["1-deliverable", "2-deadline", "3-deliverable", "3-deadline"],
+    "calendarDates": ["20270112", "20270120"]
+  },
+  {
+    "name": "Community reading group",
+    "language": "English",
+    "lines": [
+      "Reading guide",
+      "Our class meets on 2027-03-10.",
+      "Hand in your two observations.",
+      "Peer reflection due 03/04/2027.",
+      "A video is not required."
+    ],
+    "requirements": ["3-deliverable", "4-deadline"],
+    "calendarDates": []
+  }
+]

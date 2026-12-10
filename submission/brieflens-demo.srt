@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:03,889
+How do you know what the teacher actually asked for?
+
+2
+00:00:03,889 --> 00:00:08,624
+Select a deadline. Line 13 points to the exact words in the brief.
+
+3
+00:00:08,624 --> 00:00:13,602
+The numeric date has two readings. Only two clear dates are exported.
+
+4
+00:00:13,602 --> 00:00:18,452
+In practice, a wrong choice gives a hint. The learner can read again.
+
+5
+00:00:18,452 --> 00:00:23,507
+Line 7 names the two crossings. Line 11 only tells us when the sketch is due.
+
+6
+00:00:23,507 --> 00:00:28,344
+Now try a different brief. Its second line asks students to bring a model.
+
+7
+00:00:28,344 --> 00:00:33,197
+The automatic checklist misses this instruction. The source still contains it.
+
+8
+00:00:33,197 --> 00:00:38,853
+Choose Add a line, select the teacher’s wording, and label it as a deliverable.
+
+9
+00:00:38,853 --> 00:00:43,719
+The new item is labelled Added by you and links back to line 2.
+
+10
+00:00:43,719 --> 00:00:48,733
+Interface labels can change language. A pasted brief keeps its original words.
