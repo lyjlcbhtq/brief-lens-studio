@@ -104,6 +104,11 @@ test('calendar exports explicit deadlines only, including exclusive next-day end
   assert.equal(makeCalendar([]).includes('BEGIN:VEVENT'), false);
 });
 
+test('calendar requires a confirmed parser result even if an external item has a date', () => {
+  const item = { kind: 'deadline', line: 1, text: 'Check date', date: '2027-12-04' };
+  assert.doesNotMatch(makeCalendar([item, { ...item, manual: true, dateStatus: 'explicit' }]), /BEGIN:VEVENT/);
+});
+
 test('calendar preserves punctuation and Unicode, folding by 75 bytes including continuation space', () => {
   const source = '提交路线、图片;附图,说明\\原稿 ' + '地图🍵'.repeat(30) + ' 截止 2027年4月9日。';
   const calendar = makeCalendar(parseBrief(source).items);
@@ -118,6 +123,20 @@ test('calendar preserves punctuation and Unicode, folding by 75 bytes including 
 // Written after the initial sample and unit suite as a separate stress pass.
 // Each expected value is the only day that may be exported for this input.
 const revisionFixtures = [
+  ["Report due 2026-12-04. This deadline has been cancelled.", undefined],
+  ["作业截止时间为2026年12月4日。该截止日期已取消。", undefined],
+  ["Due 2026-12-04. It is now due next week.", undefined],
+  ["The meeting is on 2026-12-04, homework due next Friday.", undefined],
+  ["Submit by 2026-12-04. Now due 12/18.", undefined],
+  ["Due 2026-12-04 or 11 December.", undefined],
+  ["Submit by Dec. 12 or December 20, 2026.", undefined],
+  ["报告截止日期：2026年12月4日或12月18日。", undefined],
+  ["Deadline: 14-21 December 2026.", undefined],
+  ["Deadline: 2026-12-04 to 12/18.", undefined],
+  ["Deadline: 2026-12-04. Class meets next Friday.", "2026-12-04"],
+  ["Deadline: next Friday. Class meets on 2026-12-04.", undefined],
+  ["Due 2026-12-04. The new deadline is 2026-12-18.", "2026-12-18"],
+  ["Due December 12, 2026 (2026-12-12).", "2026-12-12"],
   ["Extended deadline from 2026-12-10 to 2026-12-14.", "2026-12-14"],
   ["截止时间由2026年12月10日延期至2026年12月14日。", "2026-12-14"],
   ["Previously due December 10, 2026. New deadline: December 14, 2026.", "2026-12-14"],

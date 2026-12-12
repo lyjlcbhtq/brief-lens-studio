@@ -59,6 +59,12 @@ function monthNumber(name) {
   return months.findIndex(value => value.startsWith(name.slice(0, 3).toLowerCase())) + 1;
 }
 
+const isoDate = /(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/g;
+const chineseDate = /(?<!\d)(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/g;
+const numericDate = /(?<![\d/-])(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?!\d)/g;
+const partialEnglish = new RegExp('\\b(?:(?:' + monthPattern + ')\\.?\\s+\\d{1,2}' + ordinal +
+  '|\\d{1,2}' + ordinal + '\\s+(?:' + monthPattern + '))\\b', 'i');
+
 function deadlineDate(line) {
   const dates = new Set();
   let invalid = false;
@@ -68,11 +74,11 @@ function deadlineDate(line) {
     if (date) dates.add(date);
     else invalid = true;
   }
-  for (const m of line.matchAll(/(?<!\d)(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?!\d)/g)) add(m[1], m[2], m[3]);
-  for (const m of line.matchAll(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]/g)) add(m[1], m[2], m[3]);
+  for (const m of line.matchAll(isoDate)) add(m[1], m[2], m[3]);
+  for (const m of line.matchAll(chineseDate)) add(m[1], m[2], m[3]);
   for (const m of line.matchAll(monthFirst)) add(m[3], monthNumber(m[1]), m[2]);
   for (const m of line.matchAll(dayFirst)) add(m[3], monthNumber(m[2]), m[1]);
-  for (const m of line.matchAll(/(?<![\d/-])(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?!\d)/g)) {
+  for (const m of line.matchAll(numericDate)) {
     const a = Number(m[1]), b = Number(m[2]);
     if (a >= 1 && a <= 12 && b >= 1 && b <= 12 && a !== b) ambiguous = true;
     else if (a > 12) add(m[3], b, a);
@@ -81,9 +87,19 @@ function deadlineDate(line) {
   for (const m of line.matchAll(/(?<![\d/-])(\d{1,2})[/-](\d{1,2})(?![\d/-])/g)) {
     const suffix = line.slice(m.index + m[0].length);
     if (/^\s*(?:pages?\b|sheets?\b|页)/i.test(suffix)) continue;
-    if (+m[1] > 0 && +m[1] <= 12 && +m[2] > 0 && +m[2] <= 12 && +m[1] !== +m[2]) ambiguous = true;
+    const a = Number(m[1]), b = Number(m[2]);
+    if (a > 0 && b > 0 && Math.min(a, b) <= 12 && Math.max(a, b) <= 31 &&
+        (dates.size || (a <= 12 && b <= 12 && a !== b))) ambiguous = true;
   }
   if (/(?<![\d/-])\d{1,2}[/-]\d{1,2}[/-]\d{2}(?!\d)/.test(line)) ambiguous = true;
+  // A fully specified day cannot resolve the other endpoint of "14-21 December 2026"
+  // or alternatives such as "2026年12月4日或12月18日".
+  if (dates.size === 1) {
+    const rest = [isoDate, chineseDate, monthFirst, dayFirst, numericDate]
+      .reduce((text, pattern) => text.replace(pattern, '\u0000'), line);
+    if (partialEnglish.test(rest) || /\d{1,2}\s*月\s*\d{1,2}\s*[日号]|\d\s*-\s*\u0000|\u0000\s*-\s*\d/.test(rest))
+      ambiguous = true;
+  }
   if (ambiguous || dates.size > 1) return {dateStatus: 'ambiguous'};
   const uncertain = /\b(?:between|window|week of|opens?|approximately)\b|\d\s*[–—～~]\s*\d|\d\s*(?:日|号)?\s*(?:至|到)\s*\d|开放时间|提交窗口/i;
   if (invalid || uncertain.test(line) || dates.size !== 1) return {dateStatus: 'unresolved'};
@@ -95,14 +111,17 @@ function deadlineDate(line) {
 // wording for the student to review.
 function resolveDeadline(clauses, source) {
   const tentative = /\b(?:tentative(?:ly)?|provisional(?:ly)?|tbd|to be (?:confirmed|announced)|will be announced|subject to change|not yet (?:set|confirmed))\b|暂定|待定|另行通知|待确认/i;
-  if (tentative.test(source)) return {dateStatus: 'unresolved'};
+  // Omitted clauses can still withdraw a deadline in a previous sentence.
+  const withdrawn = /\b(?:cancel(?:l)?ed|withdrawn|no longer (?:due|required)|deadline (?:has been |is )?removed)\b|取消|已撤销|暂停提交/i;
+  if (tentative.test(source) || withdrawn.test(source)) return {dateStatus: 'unresolved'};
   const amended = source.match(/\b(?:new|updated|revised|current)\s+(?:final\s+)?(?:deadline|due date)\s*(?::|is|of)?\s*(.+)/i) ||
     source.match(/\b(?:extended|rescheduled|moved|changed)\b[^;。]*?\b(?:to|until)\s+(.+)/i) ||
     source.match(/(?:现(?:在)?(?:已)?(?:延期至|改为|改至|延至|调整为)|延期至|推迟到|新截止(?:时间|日期)?[为：:]?)\s*(.+)/);
   const focus = amended ? amended[1] : clauses.join(' ');
   const obsolete = /\b(?:previously|original(?:ly)?|former|old deadline|was due|superseded|(?:is|was) not|no longer)\b|(?:原定|原截止|此前|已废止|不是|并非)/i;
   const relative = /\b(?:hours?|days?|weeks?)\s+(?:before|after|of|from|prior to|following)\b|(?:提前|之后|之前)\s*[零一二两三四五六七八九十\d]+\s*(?:天|小时|周)|[零一二两三四五六七八九十\d]+\s*(?:天|小时|周)(?:之?前|之?后)/i;
-  if (obsolete.test(focus) || relative.test(focus)) return {dateStatus: 'unresolved'};
+  const relativeDay = /\b(?:tomorrow|today|tonight|(?:next|this)\s+(?:week|month|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?))\b|明天|下(?:周|星期|个月)/i;
+  if (obsolete.test(focus) || relative.test(focus) || relativeDay.test(focus)) return {dateStatus: 'unresolved'};
   return deadlineDate(focus);
 }
 
@@ -185,7 +204,11 @@ export function parseBrief(text) {
     if (context === 'criterion' || gradeCue.test(statement) || penaltyCue.test(statement)) kinds.add('criterion');
     let deadlineClauses = clauses.filter(clause => dueCue.test(clause) || handInTime.test(clause) || finishBy.test(clause));
     if (!deadlineClauses.length && !penaltyCue.test(statement) && (inlineKind === 'deadline' ||
-        (context === 'deadline' && (bullet.test(quoted) || dateLead.test(statement.trim()))))) deadlineClauses = clauses;
+        (context === 'deadline' && (bullet.test(quoted) || dateLead.test(statement.trim()))))) {
+      // A heading labels the first clause. Later sentences may only describe class meetings.
+      deadlineClauses = clauses.filter((clause, i) => i === 0 || dateLead.test(clause.trim()) ||
+        /\b(?:by|before|or|until|instead)\b|(?:或|截至|之前)/i.test(clause));
+    }
     if (deadlineClauses.length) kinds.add('deadline');
     for (const kind of kinds) {
       const line = index + 1;
@@ -230,7 +253,7 @@ export function makeCalendar(items) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const seen = new Set();
   for (const item of items) {
-    if (item.kind !== 'deadline' || (item.dateStatus && item.dateStatus !== 'explicit') || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
+    if (item.kind !== 'deadline' || item.manual || item.dateStatus !== 'explicit' || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) continue;
     const [year, month, day] = item.date.split('-').map(Number);
     if (!calendarDate(year, month, day)) continue;
     const start = item.date.replace(/-/g, '');
